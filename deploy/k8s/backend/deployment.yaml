@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tasknest-backend
+  namespace: tasknest
+  labels:
+    app: tasknest-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tasknest-backend
+  template:
+    metadata:
+      labels:
+        app: tasknest-backend
+    spec:
+      containers:
+      - name: backend
+        image: docker-compose-backend:latest
+        imagePullPolicy: Never  # Use local image for Minikube
+        ports:
+        - containerPort: 8000
+          name: http
+        env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: tasknest-db-secret
+              key: POSTGRES_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: tasknest-db-secret
+              key: POSTGRES_PASSWORD
+        - name: POSTGRES_DB
+          valueFrom:
+            secretKeyRef:
+              name: tasknest-db-secret
+              key: POSTGRES_DB
+        - name: DATABASE_URL
+          value: "postgresql://tasknest:tasknest@tasknest-db:5432/tasknest"
+        - name: API_TITLE
+          valueFrom:
+            configMapKeyRef:
+              name: tasknest-backend-config
+              key: API_TITLE
+        - name: API_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: tasknest-backend-config
+              key: API_VERSION
+        - name: CORS_ORIGINS
+          valueFrom:
+            configMapKeyRef:
+              name: tasknest-backend-config
+              key: CORS_ORIGINS
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3

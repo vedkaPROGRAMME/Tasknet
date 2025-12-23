@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.backend.fullnameOverride }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "tasknest.labels" . | nindent 4 }}
+    app: {{ .Values.backend.fullnameOverride }}
+spec:
+  replicas: {{ .Values.backend.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.backend.fullnameOverride }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.backend.fullnameOverride }}
+    spec:
+      containers:
+      - name: backend
+        image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+        imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DATABASE_URL
+          # Hardcoded construction of connection string using Helm values to avoid k8s expansion issues
+          value: "postgresql://{{ .Values.database.credentials.user }}:{{ .Values.database.credentials.password }}@{{ .Values.database.fullnameOverride }}:5432/{{ .Values.database.credentials.db }}"
+        envFrom:
+        - configMapRef:
+            name: {{ .Values.backend.fullnameOverride }}-config
+        resources:
+          {{- toYaml .Values.backend.resources | nindent 10 }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5

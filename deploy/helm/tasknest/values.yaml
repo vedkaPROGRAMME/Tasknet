@@ -1,0 +1,67 @@
+global:
+  environment: dev
+
+database:
+  fullnameOverride: "tasknest-db"
+  image:
+    repository: postgres
+    tag: "15"
+    pullPolicy: IfNotPresent
+  storage:
+    size: 10Gi
+    className: hostpath 
+  credentials:
+    user: tasknest
+    password: tasknest-password-change-me
+    db: tasknest
+  resources:
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+
+backend:
+  fullnameOverride: "tasknest-backend"
+  replicaCount: 2
+  image:
+    repository: tasknest-backend
+    tag: latest
+    pullPolicy: Never # Set to Always for real registry
+  service:
+    type: ClusterIP
+    port: 8000
+    targetPort: 8000
+  config:
+    apiTitle: "TaskNest API"
+    apiVersion: "1.0.0"
+  resources:
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+
+frontend:
+  fullnameOverride: "tasknest-frontend"
+  replicaCount: 2
+  image:
+    repository: docker-compose-frontend # Using the locally built image name
+    tag: latest
+    pullPolicy: Never # Set to Always for real registry
+  service:
+    type: NodePort
+    port: 80
+    targetPort: 80
+    nodePort: 30000
+  config:
+    viteApiUrl: "/api"
+  resources:
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+    requests:
+      memory: "128Mi"
+      cpu: "100m"

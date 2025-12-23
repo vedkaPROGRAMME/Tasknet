@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.backend.fullnameOverride }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "tasknest.labels" . | nindent 4 }}
+data:
+  API_TITLE: {{ .Values.backend.config.apiTitle | quote }}
+  API_VERSION: {{ .Values.backend.config.apiVersion | quote }}
+  # Fix CORS to allow the NodePort access
+  CORS_ORIGINS: "http://localhost:3000,http://localhost,http://localhost:{{ .Values.frontend.service.nodePort }}"

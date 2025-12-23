@@ -1,0 +1,39 @@
+name: TaskNest CD
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build and push Backend
+      uses: docker/build-push-action@v4
+      with:
+        context: ./backend
+        push: true
+        tags: |
+          ${{ secrets.DOCKERHUB_USERNAME }}/tasknest-backend:latest
+          ${{ secrets.DOCKERHUB_USERNAME }}/tasknest-backend:${{ github.sha }}
+
+    - name: Build and push Frontend
+      uses: docker/build-push-action@v4
+      with:
+        context: ./frontend
+        # Build args to ensure production API URL is set
+        build-args: |
+          VITE_API_URL=/api
+        push: true
+        tags: |
+          ${{ secrets.DOCKERHUB_USERNAME }}/tasknest-frontend:latest
+          ${{ secrets.DOCKERHUB_USERNAME }}/tasknest-frontend:${{ github.sha }}
